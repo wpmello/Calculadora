@@ -9,4 +9,6 @@ interface CalculatorRepository {
     suspend fun getCalculations(): List<Calculation>
 
     suspend fun deleteCalculation(id: Int)
+
+    suspend fun clearCalculations()
 }

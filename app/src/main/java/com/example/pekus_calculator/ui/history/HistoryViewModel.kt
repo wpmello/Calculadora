@@ -53,7 +53,7 @@ class HistoryViewModel(
     }
 
     fun requestDeleteConfirmation(id: Int) {
-        if (_uiState.value.deletingCalculationId != null) {
+        if (_uiState.value.deletingCalculationId != null || _uiState.value.isClearingAll) {
             return
         }
 
@@ -70,7 +70,7 @@ class HistoryViewModel(
 
     fun confirmDelete() {
         val id = _uiState.value.pendingDeleteCalculationId ?: return
-        if (_uiState.value.deletingCalculationId != null) {
+        if (_uiState.value.deletingCalculationId != null || _uiState.value.isClearingAll) {
             return
         }
 
@@ -99,6 +99,57 @@ class HistoryViewModel(
                         pendingDeleteCalculationId = null,
                         deletingCalculationId = null,
                         errorMessage = exception.message ?: "Erro ao excluir cálculo."
+                    )
+                }
+            }
+        }
+    }
+
+    fun requestClearAllConfirmation() {
+        if (_uiState.value.isClearingAll || _uiState.value.deletingCalculationId != null) {
+            return
+        }
+
+        _uiState.update {
+            it.copy(showClearAllDialog = true, errorMessage = null)
+        }
+    }
+
+    fun dismissClearAllConfirmation() {
+        _uiState.update {
+            it.copy(showClearAllDialog = false)
+        }
+    }
+
+    fun confirmClearAll() {
+        if (_uiState.value.isClearingAll || _uiState.value.deletingCalculationId != null) {
+            return
+        }
+
+        _uiState.update {
+            it.copy(
+                showClearAllDialog = false,
+                isClearingAll = true,
+                errorMessage = null
+            )
+        }
+
+        viewModelScope.launch {
+            try {
+                repository.clearCalculations()
+                val calculations = repository.getCalculations()
+                _uiState.update {
+                    it.copy(
+                        calculations = calculations,
+                        isClearingAll = false,
+                        errorMessage = null
+                    )
+                }
+            } catch (exception: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isClearingAll = false,
+                        errorMessage = exception.message ?: "Erro ao limpar cálculos."
                     )
                 }
             }

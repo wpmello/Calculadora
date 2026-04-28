@@ -7,5 +7,7 @@ data class HistoryUiState(
     val isLoading: Boolean = false,
     val pendingDeleteCalculationId: Int? = null,
     val deletingCalculationId: Int? = null,
+    val showClearAllDialog: Boolean = false,
+    val isClearingAll: Boolean = false,
     val errorMessage: String? = null
 )

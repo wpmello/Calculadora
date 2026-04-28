@@ -51,6 +51,9 @@ fun HistoryScreen(
         onDeleteClick = viewModel::requestDeleteConfirmation,
         onConfirmDeleteClick = viewModel::confirmDelete,
         onCancelDeleteClick = viewModel::dismissDeleteConfirmation,
+        onClearAllClick = viewModel::requestClearAllConfirmation,
+        onConfirmClearAllClick = viewModel::confirmClearAll,
+        onCancelClearAllClick = viewModel::dismissClearAllConfirmation,
         modifier = modifier
     )
 }
@@ -63,6 +66,9 @@ private fun HistoryContent(
     onDeleteClick: (Int) -> Unit,
     onConfirmDeleteClick: () -> Unit,
     onCancelDeleteClick: () -> Unit,
+    onClearAllClick: () -> Unit,
+    onConfirmClearAllClick: () -> Unit,
+    onCancelClearAllClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     uiState.pendingDeleteCalculationId?.let { calculationId ->
@@ -87,6 +93,28 @@ private fun HistoryContent(
         )
     }
 
+    if (uiState.showClearAllDialog) {
+        AlertDialog(
+            onDismissRequest = onCancelClearAllClick,
+            title = {
+                Text("Limpar todos os cálculos?")
+            },
+            text = {
+                Text("Todos os cálculos armazenados serão apagados. Deseja continuar?")
+            },
+            confirmButton = {
+                TextButton(onClick = onConfirmClearAllClick) {
+                    Text("Sim")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onCancelClearAllClick) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
         Column(
             modifier = Modifier
@@ -105,6 +133,23 @@ private fun HistoryContent(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Voltar para calculadora")
+            }
+
+            Button(
+                onClick = onClearAllClick,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onError,
+                    containerColor = MaterialTheme.colorScheme.error,
+                    disabledContentColor = MaterialTheme.colorScheme.onError,
+                    disabledContainerColor = MaterialTheme.colorScheme.onErrorContainer
+                ),
+                enabled = !uiState.isLoading &&
+                    !uiState.isClearingAll &&
+                    uiState.deletingCalculationId == null &&
+                    uiState.calculations.isNotEmpty()
+            ) {
+                Text(if (uiState.isClearingAll) "Limpando..." else "Limpar todos")
             }
 
             when {
@@ -150,6 +195,7 @@ private fun HistoryContent(
                         calculations = uiState.calculations,
                         deletingCalculationId = uiState.deletingCalculationId,
                         onDeleteClick = onDeleteClick,
+                        isClearingAll = uiState.isClearingAll,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -163,6 +209,7 @@ private fun HistoryTable(
     calculations: List<Calculation>,
     deletingCalculationId: Int?,
     onDeleteClick: (Int) -> Unit,
+    isClearingAll: Boolean,
     modifier: Modifier = Modifier
 ) {
     val horizontalScrollState = rememberScrollState()
@@ -183,7 +230,7 @@ private fun HistoryTable(
                 HistoryCalculationRow(
                     calculation = calculation,
                     isDeleting = deletingCalculationId == calculation.id,
-                    isDeleteEnabled = deletingCalculationId == null,
+                    isDeleteEnabled = deletingCalculationId == null && !isClearingAll,
                     onDeleteClick = onDeleteClick
                 )
                 HorizontalDivider()
@@ -212,7 +259,7 @@ private fun HistoryCalculationRow(
                 .width(MEDIUM_CELL)
                 .padding(6.dp),
             colors = ButtonColors(
-                contentColor = MaterialTheme.colorScheme.onSecondary,
+                contentColor = MaterialTheme.colorScheme.onError,
                 containerColor = MaterialTheme.colorScheme.error,
                 disabledContentColor = MaterialTheme.colorScheme.onError,
                 disabledContainerColor = MaterialTheme.colorScheme.onErrorContainer
@@ -279,7 +326,10 @@ private fun HistoryScreenPreview() {
             onRetryClick = {},
             onDeleteClick = {},
             onConfirmDeleteClick = {},
-            onCancelDeleteClick = {}
+            onCancelDeleteClick = {},
+            onClearAllClick = {},
+            onConfirmClearAllClick = {},
+            onCancelClearAllClick = {}
         )
     }
 }

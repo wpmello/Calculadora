@@ -26,4 +26,9 @@ interface CalculatorApi {
         @Query("apikey") apiKey: String,
         @Query("id") id: Int
     ): Response<Unit>
+
+    @GET(ApiConfig.CLEAR_CALCULATIONS_ENDPOINT)
+    suspend fun clearCalculations(
+        @Query("apikey") apiKey: String
+    ): Response<Unit>
 }

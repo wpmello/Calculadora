@@ -21,7 +21,14 @@ class CalculatorRepositoryImpl(
     override suspend fun deleteCalculation(id: Int) {
         val response = api.deleteCalculation(ApiConfig.API_KEY, id)
         if (!response.isSuccessful) {
-            throw IllegalStateException("Erro ao excluir calculo: HTTP ${response.code()}")
+            throw IllegalStateException("Erro ao excluir cálculo: HTTP ${response.code()}")
+        }
+    }
+
+    override suspend fun clearCalculations() {
+        val response = api.clearCalculations(ApiConfig.API_KEY)
+        if (!response.isSuccessful) {
+            throw IllegalStateException("Erro ao limpar cálculos: HTTP ${response.code()}")
         }
     }
 
