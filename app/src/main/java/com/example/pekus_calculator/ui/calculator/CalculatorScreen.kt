@@ -34,6 +34,7 @@ import com.example.pekus_calculator.utils.FormattingUtils
 @Composable
 fun CalculatorScreen(
     modifier: Modifier = Modifier,
+    onHistoryClick: () -> Unit = {},
     viewModel: CalculatorViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -43,6 +44,7 @@ fun CalculatorScreen(
         onValueAChange = viewModel::onValueAChange,
         onValueBChange = viewModel::onValueBChange,
         onOperationClick = viewModel::onOperationClick,
+        onHistoryClick = onHistoryClick,
         modifier = modifier
     )
 }
@@ -53,6 +55,7 @@ private fun CalculatorContent(
     onValueAChange: (String) -> Unit,
     onValueBChange: (String) -> Unit,
     onOperationClick: (String) -> Unit,
+    onHistoryClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val operations = listOf("+", "-", "*", "/")
@@ -164,6 +167,14 @@ private fun CalculatorContent(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
+
+            Button(
+                onClick = onHistoryClick,
+                modifier = Modifier.padding(top = 100.dp).fillMaxWidth(),
+                enabled = !uiState.isLoading
+            ) {
+                Text("Ver histórico")
+            }
         }
     }
 }
@@ -176,7 +187,8 @@ private fun CalculatorContentPreview() {
             uiState = CalculatorUiState(valueA = "10", valueB = "2", result = 12.0),
             onValueAChange = {},
             onValueBChange = {},
-            onOperationClick = {}
+            onOperationClick = {},
+            onHistoryClick = {}
         )
     }
 }
