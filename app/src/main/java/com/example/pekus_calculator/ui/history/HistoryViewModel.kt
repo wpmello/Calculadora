@@ -45,7 +45,60 @@ class HistoryViewModel(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = exception.message ?: "Erro ao carregar histórico."
+                        errorMessage = exception.message ?: "Erro ao carregar historico."
+                    )
+                }
+            }
+        }
+    }
+
+    fun requestDeleteConfirmation(id: Int) {
+        if (_uiState.value.deletingCalculationId != null) {
+            return
+        }
+
+        _uiState.update {
+            it.copy(pendingDeleteCalculationId = id, errorMessage = null)
+        }
+    }
+
+    fun dismissDeleteConfirmation() {
+        _uiState.update {
+            it.copy(pendingDeleteCalculationId = null)
+        }
+    }
+
+    fun confirmDelete() {
+        val id = _uiState.value.pendingDeleteCalculationId ?: return
+        if (_uiState.value.deletingCalculationId != null) {
+            return
+        }
+
+        _uiState.update {
+            it.copy(
+                pendingDeleteCalculationId = null,
+                deletingCalculationId = id,
+                errorMessage = null
+            )
+        }
+
+        viewModelScope.launch {
+            try {
+                repository.deleteCalculation(id)
+                val calculations = repository.getCalculations()
+                _uiState.update {
+                    it.copy(
+                        calculations = calculations,
+                        deletingCalculationId = null,
+                        errorMessage = null
+                    )
+                }
+            } catch (exception: Exception) {
+                _uiState.update {
+                    it.copy(
+                        pendingDeleteCalculationId = null,
+                        deletingCalculationId = null,
+                        errorMessage = exception.message ?: "Erro ao excluir cálculo."
                     )
                 }
             }

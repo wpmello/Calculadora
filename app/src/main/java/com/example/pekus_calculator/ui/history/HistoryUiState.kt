@@ -5,5 +5,7 @@ import com.example.pekus_calculator.data.model.Calculation
 data class HistoryUiState(
     val calculations: List<Calculation> = emptyList(),
     val isLoading: Boolean = false,
+    val pendingDeleteCalculationId: Int? = null,
+    val deletingCalculationId: Int? = null,
     val errorMessage: String? = null
 )

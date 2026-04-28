@@ -11,17 +11,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.pekus_calculator.data.model.Calculation
@@ -44,6 +48,9 @@ fun HistoryScreen(
         uiState = uiState,
         onBackClick = onBackClick,
         onRetryClick = viewModel::loadCalculations,
+        onDeleteClick = viewModel::requestDeleteConfirmation,
+        onConfirmDeleteClick = viewModel::confirmDelete,
+        onCancelDeleteClick = viewModel::dismissDeleteConfirmation,
         modifier = modifier
     )
 }
@@ -53,8 +60,33 @@ private fun HistoryContent(
     uiState: HistoryUiState,
     onBackClick: () -> Unit,
     onRetryClick: () -> Unit,
+    onDeleteClick: (Int) -> Unit,
+    onConfirmDeleteClick: () -> Unit,
+    onCancelDeleteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    uiState.pendingDeleteCalculationId?.let { calculationId ->
+        AlertDialog(
+            onDismissRequest = onCancelDeleteClick,
+            title = {
+                Text("Confirmar exclusão")
+            },
+            text = {
+                Text("Deseja excluir o calculo ID $calculationId?")
+            },
+            confirmButton = {
+                TextButton(onClick = onConfirmDeleteClick) {
+                    Text("Sim")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onCancelDeleteClick) {
+                    Text("Não")
+                }
+            }
+        )
+    }
+
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
         Column(
             modifier = Modifier
@@ -86,7 +118,7 @@ private fun HistoryContent(
                     }
                 }
 
-                uiState.errorMessage != null -> {
+                uiState.errorMessage != null && uiState.calculations.isEmpty() -> {
                     Text(
                         text = uiState.errorMessage,
                         color = MaterialTheme.colorScheme.error,
@@ -106,7 +138,20 @@ private fun HistoryContent(
                 }
 
                 else -> {
-                    HistoryTable(calculations = uiState.calculations)
+                    uiState.errorMessage?.let { message ->
+                        Text(
+                            text = message,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+
+                    HistoryTable(
+                        calculations = uiState.calculations,
+                        deletingCalculationId = uiState.deletingCalculationId,
+                        onDeleteClick = onDeleteClick,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         }
@@ -114,32 +159,32 @@ private fun HistoryContent(
 }
 
 @Composable
-private fun HistoryTable(calculations: List<Calculation>) {
+private fun HistoryTable(
+    calculations: List<Calculation>,
+    deletingCalculationId: Int?,
+    onDeleteClick: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val horizontalScrollState = rememberScrollState()
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(horizontalScrollState)
     ) {
         HistoryRow(
-            values = listOf("ID", "Valor A", "Valor B", "Operação", "Resultado", "Data"),
-            isHeader = true
+            values = listOf("ID", "Valor A", "Valor B", "Operação", "Resultado", "Data", "Ação")
         )
 
         HorizontalDivider()
 
-        LazyColumn {
+        LazyColumn(modifier = Modifier.weight(1f)) {
             items(calculations) { calculation ->
-                HistoryRow(
-                    values = listOf(
-                        calculation.id.toString(),
-                        FormattingUtils.formatNumber(calculation.valorA),
-                        FormattingUtils.formatNumber(calculation.valorB),
-                        calculation.operacao,
-                        FormattingUtils.formatNumber(calculation.resultado),
-                        FormattingUtils.formatCalculationDate(calculation.dataCalculo)
-                    )
+                HistoryCalculationRow(
+                    calculation = calculation,
+                    isDeleting = deletingCalculationId == calculation.id,
+                    isDeleteEnabled = deletingCalculationId == null,
+                    onDeleteClick = onDeleteClick
                 )
                 HorizontalDivider()
             }
@@ -148,10 +193,39 @@ private fun HistoryTable(calculations: List<Calculation>) {
 }
 
 @Composable
-private fun HistoryRow(
-    values: List<String>,
-    isHeader: Boolean = false
+private fun HistoryCalculationRow(
+    calculation: Calculation,
+    isDeleting: Boolean,
+    isDeleteEnabled: Boolean,
+    onDeleteClick: (Int) -> Unit
 ) {
+    Row {
+        HistoryCell(text = calculation.id.toString(), width = SMALL_CELL)
+        HistoryCell(text = FormattingUtils.formatNumber(calculation.valorA), width = MEDIUM_CELL)
+        HistoryCell(text = FormattingUtils.formatNumber(calculation.valorB), width = MEDIUM_CELL)
+        HistoryCell(text = calculation.operacao, width = MEDIUM_CELL)
+        HistoryCell(text = FormattingUtils.formatNumber(calculation.resultado), width = MEDIUM_CELL)
+        HistoryCell(text = FormattingUtils.formatCalculationDate(calculation.dataCalculo), width = LARGE_CELL)
+        Button(
+            onClick = { onDeleteClick(calculation.id) },
+            modifier = Modifier
+                .width(MEDIUM_CELL)
+                .padding(6.dp),
+            colors = ButtonColors(
+                contentColor = MaterialTheme.colorScheme.onSecondary,
+                containerColor = MaterialTheme.colorScheme.error,
+                disabledContentColor = MaterialTheme.colorScheme.onError,
+                disabledContainerColor = MaterialTheme.colorScheme.onErrorContainer
+            ),
+            enabled = isDeleteEnabled
+        ) {
+            Text(if (isDeleting) "Excluindo" else "Excluir")
+        }
+    }
+}
+
+@Composable
+private fun HistoryRow(values: List<String>) {
     Row {
         values.forEachIndexed { index, value ->
             val cellWidth = when (index) {
@@ -164,14 +238,24 @@ private fun HistoryRow(
                 modifier = Modifier
                     .width(cellWidth)
                     .padding(8.dp),
-                style = if (isHeader) {
-                    MaterialTheme.typography.titleSmall
-                } else {
-                    MaterialTheme.typography.bodyMedium
-                }
+                style = MaterialTheme.typography.titleSmall
             )
         }
     }
+}
+
+@Composable
+private fun HistoryCell(
+    text: String,
+    width: Dp
+) {
+    Text(
+        text = text,
+        modifier = Modifier
+            .width(width)
+            .padding(8.dp),
+        style = MaterialTheme.typography.bodyMedium
+    )
 }
 
 @Preview(showBackground = true)
@@ -192,7 +276,10 @@ private fun HistoryScreenPreview() {
                 )
             ),
             onBackClick = {},
-            onRetryClick = {}
+            onRetryClick = {},
+            onDeleteClick = {},
+            onConfirmDeleteClick = {},
+            onCancelDeleteClick = {}
         )
     }
 }
