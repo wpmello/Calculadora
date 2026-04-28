@@ -28,6 +28,10 @@ import com.example.pekus_calculator.data.model.Calculation
 import com.example.pekus_calculator.ui.theme.PekuscalculatorTheme
 import com.example.pekus_calculator.utils.FormattingUtils
 
+private val SMALL_CELL = 64.dp
+private val MEDIUM_CELL = 104.dp
+private val LARGE_CELL = 176.dp
+
 @Composable
 fun HistoryScreen(
     onBackClick: () -> Unit,
@@ -151,9 +155,9 @@ private fun HistoryRow(
     Row {
         values.forEachIndexed { index, value ->
             val cellWidth = when (index) {
-                0 -> 64.dp
-                5 -> 176.dp
-                else -> 104.dp
+                0 -> SMALL_CELL
+                5 -> LARGE_CELL
+                else -> MEDIUM_CELL
             }
             Text(
                 text = value,
