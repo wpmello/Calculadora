@@ -10,7 +10,7 @@ import retrofit2.Response
 class CalculatorRepositoryImpl(
     private val api: CalculatorApi = RetrofitClient.calculatorApi
 ) : CalculatorRepository {
-    override suspend fun createCalculation(request: CreateCalculationRequest): Calculation {
+    override suspend fun createCalculation(request: CreateCalculationRequest): Int {
         return api.createCalculation(ApiConfig.API_KEY, request).bodyOrThrow()
     }
 

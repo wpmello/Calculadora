@@ -14,7 +14,7 @@ interface CalculatorApi {
     suspend fun createCalculation(
         @Query("apikey") apiKey: String,
         @Body request: CreateCalculationRequest
-    ): Response<Calculation>
+    ): Response<Int>
 
     @GET(ApiConfig.CALCULATOR_ENDPOINT)
     suspend fun getCalculations(
